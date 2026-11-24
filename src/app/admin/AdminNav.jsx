@@ -14,6 +14,7 @@ const LINKS = [
   { href: "/admin/sales", label: "Sales" },
   { href: "/admin/expenses", label: "Expenses" },
   { href: "/admin/menu", label: "Menu" },
+  { href: "/admin/restock", label: "Low stock" },
   { href: "/admin/feedback", label: "Feedback" },
   { href: "/admin/tables", label: "QR Codes" },
 ];

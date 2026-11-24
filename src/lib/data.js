@@ -4,7 +4,7 @@ import { milkExtra, milkLineName } from "@/lib/milk";
 import { categoryKind } from "@/lib/categoryKind";
 import { discountCents as calcDiscount, DISCOUNTS } from "@/lib/discount";
 
-const { tables, menuCategories, menuItems, orders, orderItems, calls, feedback, expenses } =
+const { tables, menuCategories, menuItems, orders, orderItems, calls, feedback, expenses, restockItems } =
   schema;
 
 // libSQL is async — every helper here returns a Promise and must be awaited.
@@ -911,4 +911,59 @@ export async function updateExpense(id, input) {
 
 export async function deleteExpense(id) {
   return db.delete(expenses).where(eq(expenses.id, id)).returning().get();
+}
+
+// ---- Low stock (restock list) ----
+// A plain shopping list: add what's running low, tick it off once bought.
+
+// Still-needed items (oldest first) and the last few bought, so regulars can
+// be put back on the list with one tap.
+export async function listRestock() {
+  const [needed, bought] = await Promise.all([
+    db.select().from(restockItems).where(isNull(restockItems.boughtAt)).orderBy(asc(restockItems.id)).all(),
+    db
+      .select()
+      .from(restockItems)
+      .where(isNotNull(restockItems.boughtAt))
+      .orderBy(desc(restockItems.boughtAt))
+      .limit(40)
+      .all(),
+  ]);
+  // One entry per name in the recent list, and none that are already needed.
+  const onList = new Set(needed.map((i) => i.name.toLowerCase()));
+  const seen = new Set();
+  const recent = bought.filter((i) => {
+    const k = i.name.toLowerCase();
+    if (onList.has(k) || seen.has(k)) return false;
+    seen.add(k);
+    return true;
+  });
+  return { needed, recent: recent.slice(0, 12) };
+}
+
+// Add an item; if it's already on the list, keep the one that's there.
+export async function addRestock(name) {
+  const clean = String(name || "").trim().slice(0, 80);
+  if (!clean) throw new Error("Type what's running low.");
+  const existing = await db
+    .select()
+    .from(restockItems)
+    .where(and(isNull(restockItems.boughtAt), sql`lower(${restockItems.name}) = ${clean.toLowerCase()}`))
+    .get();
+  if (existing) return existing;
+  return db.insert(restockItems).values({ name: clean }).returning().get();
+}
+
+// Tick off (bought) or put back on the list.
+export async function setRestockBought(id, bought) {
+  return db
+    .update(restockItems)
+    .set({ boughtAt: bought ? new Date() : null })
+    .where(eq(restockItems.id, id))
+    .returning()
+    .get();
+}
+
+export async function deleteRestock(id) {
+  return db.delete(restockItems).where(eq(restockItems.id, id)).returning().get();
 }

@@ -133,3 +133,14 @@ export const expenses = sqliteTable("expenses", {
     .notNull()
     .default(sql`(unixepoch())`),
 });
+
+// Supplies running low (milk, beans, cups…): just a shopping list, no counts.
+// boughtAt is set when it's restocked; null means still needed.
+export const restockItems = sqliteTable("restock_items", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  name: text("name").notNull(),
+  boughtAt: integer("bought_at", { mode: "timestamp" }),
+  createdAt: integer("created_at", { mode: "timestamp" })
+    .notNull()
+    .default(sql`(unixepoch())`),
+});
