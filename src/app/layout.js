@@ -13,6 +13,12 @@ const montserrat = Montserrat({
 export const metadata = {
   title: `${RESTAURANT_NAME} · Dine-in Ordering`,
   description: `Scan, browse, and order at ${RESTAURANT_NAME}.`,
+  // Full screen when opened from the iPad home screen (see manifest.js).
+  appleWebApp: {
+    capable: true,
+    title: RESTAURANT_NAME,
+    statusBarStyle: "default",
+  },
 };
 
 export default function RootLayout({ children }) {
